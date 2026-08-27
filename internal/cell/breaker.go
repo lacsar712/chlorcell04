@@ -26,6 +26,12 @@ func (b *TripBreaker) Fail() {
 }
 
 func (b *TripBreaker) Success() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	// 熔断清零：成功路径必须复位连续失败计数，否则上一班累积的失败
+	// 会留到下一班，使断路器在达到阈值后无法闭合，挡住后续好指令。
+	b.failures = 0
+	b.open = false
 }
 
 func (b *TripBreaker) Open() bool {
